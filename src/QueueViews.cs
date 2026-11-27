@@ -8,6 +8,7 @@ public sealed partial class OperatorWindow
     readonly TabControl queueTabs=new();
     readonly Dictionary<string,ListBox> queueLists=new();
     readonly Dictionary<string,int> queuePages=new();
+    readonly Dictionary<string,int> renderedPages=new();
     readonly TextBlock pageLabel=new(){Margin=new Thickness(8)};
     static bool WaitingDisplay(Job job)=>job.Rule.Roulette&&job.State is "pending" or "held" or "display-pending" or "display-held" or "displaying";
     static bool Outstanding(Job job)=>job.State is not ("completed" or "cancelled");
@@ -21,7 +22,7 @@ public sealed partial class OperatorWindow
         var manage=new StackPanel();
         var actions=new WrapPanel{Margin=new Thickness(-4,4,-4,0)};manage.Children.Add(actions);
         Button(actions,"같은 결과 재시도",RetrySelected);Button(actions,"재전송 없이 완료",CompleteSelected);Button(actions,"선택 작업 취소",CancelSelected);Button(actions,"순서 위로 ↑",()=>ReorderSelected(-1));Button(actions,"순서 아래로 ↓",()=>ReorderSelected(1));
-        var manager=new Expander{Header="선택 작업 · 오류 복구",Content=manage};DockPanel.SetDock(manager,Dock.Bottom);dashboard.Children.Add(manager);
+        var manager=new Expander{Header="선택 작업 · 오류 복구",Content=new ScrollViewer{Content=manage,MaxHeight=128,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};DockPanel.SetDock(manager,Dock.Bottom);dashboard.Children.Add(manager);
         var paging=new WrapPanel{Margin=new Thickness(-4,0,-4,0)};DockPanel.SetDock(paging,Dock.Bottom);dashboard.Children.Add(paging);
         var prev=Button(paging,"이전",()=>ChangePage(-1));prev.Width=88;prev.Height=36;var next=Button(paging,"다음",()=>ChangePage(1));next.Width=88;next.Height=36;pageLabel.TextWrapping=TextWrapping.Wrap;paging.Children.Add(pageLabel);
         foreach(var (key,name) in new[]{("display","슬롯"),("music","음악"),("outfit","의상"),("all","전체")})
@@ -39,7 +40,13 @@ public sealed partial class OperatorWindow
             var selected=(view.SelectedItem as Row)?.Job.Id;
             var page=workflow.Page(key,queuePages[key]);queuePages[key]=page.Index;
             var rows=page.Rows.Select(j=>new Row(j,$"{(j.Donation.IsTest?"[테스트]":"[실제]")} {j.Rule.Name}  ·  {StateLabel(j.State)}\n{j.Donation.Nickname}  →  {(j.Winner==null?"결과 미확정":j.Rule.Candidates.FirstOrDefault(c=>c.Id==j.Winner)?.Name)}"+(string.IsNullOrEmpty(j.Error)?"":"\n"+j.Error))).ToArray();
-            view.ItemsSource=rows;view.SelectedItem=rows.FirstOrDefault(r=>r.Job.Id==selected);
+            if(!renderedPages.TryGetValue(key,out var previousPage)||previousPage!=page.Index||
+               view.ItemsSource is not Row[] previous||!previous.Select(r=>(r.Job.Id,r.Label,r.Job.State,r.Job.Attempt)).SequenceEqual(rows.Select(r=>(r.Job.Id,r.Label,r.Job.State,r.Job.Attempt))))
+            {
+                renderedPages[key]=page.Index;
+                view.ItemsSource=rows;
+                view.SelectedItem=rows.FirstOrDefault(r=>r.Job.Id==selected);
+            }
             if((queueTabs.SelectedItem as TabItem)?.Tag as string==key)pageLabel.Text=$"{page.Index+1}쪽 · {page.Total}건";
         }
     }
@@ -52,7 +59,7 @@ public sealed partial class OperatorWindow
     {
         var flags=workflow.Flags.Select(f=>f switch{"emergency"=>"긴급 정지","restart"=>"재시작 확인 대기","manual"=>"전체 수동 정지","shutdown"=>"종료 보관","display"=>"룰렛 표시 보류","music"=>"음악 대기열 정지","outfit"=>"의상 대기열 정지",_=>f});
         var music=runtime.ActiveMusic is string id?workflow.FindJob(id):null;
-        profileCaption.Text="프로필  ·  "+Current.Name;stateBadge.Text=workflow.Flags.Contains("emergency")?"긴급 정지":workflow.Stopped?"일시정지":workflow.Flags.Any(f=>f is "music" or "outfit" or "display")?"일부 대기":"운영 중";stateBadge.Foreground=workflow.Flags.Contains("emergency")?System.Windows.Media.Brushes.Firebrick:OperatorTheme.Accent;
+        profileCaption.Text="프로필  ·  "+Current.Name;stateBadge.Text=workflow.Flags.Contains("emergency")?"긴급 정지":workflow.Stopped?"일시정지":workflow.Flags.Any(f=>f is "music" or "outfit" or "display")?"일부 대기":"운영 중";stateBadge.Foreground=workflow.Flags.Contains("emergency")?new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255,155,163)):OperatorTheme.Accent;
         connectionCaption.Text=$"슬롯 화면  {(runtime.ScreenConnected?"응답 중":"미연결")}    ·    후원 브리지  {(runtime.BridgeConnected?"응답 중":"미연결")}";
         musicCaption.Text=music==null?(workflow.HasState("error","music")?"음악 오류 · 해당 항목을 재시도하세요":workflow.LaneStopped("music")?"음악 정지 · 위의 재개를 누르세요":"음악 대기 중"):$"{music.Rule.Candidates.FirstOrDefault(c=>c.Id==music.Winner)?.Name}  ·  {runtime.Music.Position:mm\\:ss}";
         outfitCaption.Text="마지막 전송 의상  ·  "+(string.IsNullOrWhiteSpace(runtime.LastCommand)?"아직 없음":runtime.LastCommand);

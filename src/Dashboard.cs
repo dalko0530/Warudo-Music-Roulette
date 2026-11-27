@@ -20,7 +20,7 @@ public sealed partial class OperatorWindow
   var root=new DockPanel{Margin=new Thickness(14),Background=Background};Content=new Border{Background=Background,Child=root};
   var header=new Grid{Margin=new Thickness(4,0,4,14)};header.ColumnDefinitions.Add(new());header.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
   var brand=new StackPanel();brand.Children.Add(new TextBlock{Text="WARUDO  /  후원 슬롯",FontSize=22,FontWeight=FontWeights.Bold});brand.Children.Add(profileCaption);header.Children.Add(brand);
-  var badge=new Border{Child=stateBadge,Background=new SolidColorBrush(Color.FromRgb(226,235,241)),CornerRadius=new CornerRadius(7),Padding=new Thickness(14,8,14,8),VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(badge,1);header.Children.Add(badge);DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
+  var badge=new Border{Child=stateBadge,Background=new SolidColorBrush(Color.FromRgb(36,41,51)),CornerRadius=new CornerRadius(7),Padding=new Thickness(14,8,14,8),VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(badge,1);header.Children.Add(badge);DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
   var footer=new TextBlock{Text="로컬 운영 콘솔  ·  연결 복구 후에는 대기열을 확인하고 수동 재개하세요.",Foreground=OperatorTheme.Muted,FontSize=11,Margin=new Thickness(4,10,4,0),TextWrapping=TextWrapping.Wrap};DockPanel.SetDock(footer,Dock.Bottom);root.Children.Add(footer);root.Children.Add(tabs);
  }
  void FinishNavigation()
@@ -37,8 +37,14 @@ public sealed partial class OperatorWindow
  }
  void BuildDashboard(TabControl tabs,LocalSecrets secrets)
  {
-  var dashboard=new DockPanel();tabs.Items.Add(new TabItem{Header="운영 대시보드",Content=dashboard});
-  var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);dashboard.Children.Add(top);
+  var dashboard=new Grid();
+  dashboard.ColumnDefinitions.Add(new(){Width=new GridLength(2,GridUnitType.Star)});
+  dashboard.ColumnDefinitions.Add(new(){Width=new GridLength(3,GridUnitType.Star)});
+  tabs.Items.Add(new TabItem{Header="운영 대시보드",Content=dashboard});
+  var top=new StackPanel();
+  dashboard.Children.Add(new ScrollViewer{Content=top,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+  var queue=new DockPanel{Margin=new Thickness(12,0,0,0)};
+  Grid.SetColumn(queue,1);dashboard.Children.Add(queue);
   var mainActions=new UniformGrid{Columns=3,Margin=new Thickness(-4,0,-4,8)};
   StretchButton(mainActions,"일시정지",()=>{runtime.PauseDisplay();resumeCaption.Text="일시정지 중 · 재개하면 이어서 진행합니다.";});StretchButton(mainActions,"재개",()=>resumeCaption.Text=runtime.ResumeAll(),primary:true);StretchButton(mainActions,"긴급 정지",()=>{runtime.Emergency();resumeCaption.Text="긴급 정지 중 · 재개하면 정상 대기열부터 진행합니다.";},danger:true);top.Children.Add(mainActions);
   var summary=new StackPanel();summary.Children.Add(connectionCaption);summary.Children.Add(resumeCaption);
@@ -50,8 +56,8 @@ public sealed partial class OperatorWindow
   Button(tools,"미리보기 주소",()=>Clipboard.SetText($"http://127.0.0.1:{runtime.ServerPort}/roulette?v={RoulettePage.CacheVersion}&preview=1#{secrets.Screen}"));
   Button(tools,"브리지 주소 복사",()=>Clipboard.SetText($"http://127.0.0.1:{runtime.ServerPort}/bridge?v={RoulettePage.CacheVersion}#{secrets.Bridge}"));
   Button(tools,"종료 대기 취소",()=>runtime.CancelDrain());
-  var auxiliary=new Expander{Header="테스트 후원 · 화면 주소",Content=new ScrollViewer{Content=auxiliaryContent,MaxHeight=300,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}};DockPanel.SetDock(auxiliary,Dock.Bottom);dashboard.Children.Add(auxiliary);
-  BuildQueues(dashboard);
+  top.Children.Add(new Expander{Header="테스트 후원 · 화면 주소",Content=auxiliaryContent});
+  BuildQueues(queue);
  }
  void RetrySelected()
  {

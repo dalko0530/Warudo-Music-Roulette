@@ -1,6 +1,16 @@
 # 설치 · Warudo 연결 안내
 
-이 안내는 v0.3.1 기준입니다. ZIP에는 실행 프로그램과 이 안내가 포함됩니다. 블루프린트 자동 설치기나 가져오기용 JSON은 포함하지 않으며, 최초 후원 연결은 아래 순서로 직접 구성합니다.
+이 안내는 v0.4.0 기준입니다. 릴리즈 ZIP의 `Connect-Warudo.cmd`로 현재 씬에 Screen과 후원 수신 블루프린트를 추가할 수 있습니다.
+
+## 빠른 연결
+
+1. ZIP 전체를 풀고 `Start.cmd`로 프로그램을 실행합니다.
+2. Warudo에서 사용할 씬을 열고 저장합니다. 실제 후원으로 돌릴 경우 치지직 또는 SOOP 플러그인을 먼저 설치하고 계정을 연결합니다.
+3. `Connect-Warudo.cmd`를 실행합니다. 콘솔의 씬 이름을 확인한 뒤 `0`(수동 룰렛용 Screen), `1`(치지직), `2`(SOOP) 중 하나를 입력합니다.
+4. Warudo에서 `DonationRoulette - roulette` Screen을 배치하고 씬을 저장합니다. 후원 모드에서는 `DonationRoulette - Native Donation Bridge` 블루프린트와 브리지 Screen도 추가됩니다.
+5. 앱에서 음악 또는 일반 룰렛 규칙을 만든 뒤 화면 응답을 확인하고 **재개**를 누릅니다. 아래 4단계와 7~8단계를 참고하세요.
+
+이미 연결된 씬은 기존 Screen과 블루프린트를 사용하면 됩니다. Warudo 버전 또는 플러그인에 따라 자동 연결이 실패하면 아래 수동 절차를 사용하세요.
 
 ## 1. 내가 필요한 연결 선택
 
@@ -12,7 +22,7 @@
 
 ## 2. 프로그램 설치
 
-1. 릴리즈의 `Warudo-Music-Roulette-0.3.1-win-x64.zip`을 받습니다. GitHub의 Source code ZIP은 실행용 파일이 아닙니다.
+1. 릴리즈의 `Warudo-Music-Roulette-0.4.0-win-x64.zip`을 받습니다.
 2. ZIP 전체를 로컬 디스크의 원하는 폴더에 압축 해제합니다. `Program` 폴더에서 EXE만 따로 꺼내지 마세요.
 3. `Start.cmd`를 실행합니다. Windows x64용이며 .NET과 Python을 별도로 설치할 필요가 없습니다.
 4. Warudo를 같은 PC에서 실행하고 사용할 씬을 엽니다.

@@ -17,9 +17,9 @@ public sealed partial class OperatorWindow:Window
  sealed record Row(Job Job,string Label);
  public OperatorWindow(Runtime runtime,Workflow workflow,ConfigurationFile settings,LocalSecrets secrets)
  {
-  this.runtime=runtime;this.workflow=workflow;this.settings=settings;Title="Warudo 후원 슬롯 — 운영 콘솔";MinWidth=680;MinHeight=600;Width=Math.Clamp(SystemParameters.WorkArea.Width/2,680,1000);Height=Math.Min(980,SystemParameters.WorkArea.Height-40);
+  this.runtime=runtime;this.workflow=workflow;this.settings=settings;Title="Warudo 후원 슬롯 — 운영 콘솔";MinWidth=768;MinHeight=540;Width=Math.Clamp(SystemParameters.WorkArea.Width*.78,768,1400);Height=Math.Min(980,SystemParameters.WorkArea.Height-40);
   OperatorTheme.Apply(this);
-  var tabs=new TabControl{TabStripPlacement=Dock.Left};Navigation=tabs;
+  var tabs=new TabControl{TabStripPlacement=Dock.Top};Navigation=tabs;
   BuildShell(tabs);BuildDashboard(tabs,secrets);
   var configuration=new DockPanel();tabs.Items.Add(new TabItem{Header="고급 설정 · 백업",Content=configuration});var controls=new WrapPanel();DockPanel.SetDock(controls,Dock.Top);configuration.Children.Add(controls);
   AsyncButton(controls,"검증 후 저장 · 점검",async()=>{SaveEditor();await CheckPreparation();});
