@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+dist/
+*.secret
+*.db
+*.db-shm
+*.db-wal
+.vs/
