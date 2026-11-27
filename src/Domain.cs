@@ -37,8 +37,9 @@ public static class Rules
         if (string.IsNullOrWhiteSpace(rule.Id)||string.IsNullOrWhiteSpace(rule.Name)||string.IsNullOrWhiteSpace(rule.Group) || rule.Version < 1 || rule.Minimum < 0 || rule.Maximum < rule.Minimum || rule.RecentMusic < 0)
             throw new ArgumentException("규칙 조건 오류");
         if((rule.Platform,rule.Unit) is not (("mock","test") or ("soop","별풍선") or ("chzzk","원") or ("manual","manual")))throw new ArgumentException("지원 플랫폼과 후원 단위가 일치하지 않습니다");
-        if (rule.Kind is not ("music" or "outfit") || rule.Candidates==null||rule.Candidates.Any(c=>c==null)||rule.Candidates.Length == 0 || (!rule.Random && rule.Candidates.Length != 1))
+        if (rule.Kind is not ("music" or "outfit" or "roulette") || rule.Candidates==null||rule.Candidates.Any(c=>c==null)||rule.Candidates.Length == 0 || (!rule.Random && rule.Candidates.Length != 1))
             throw new ArgumentException("동작 종류 또는 후보 수 오류");
+        if(rule.Kind=="roulette"&&!rule.Roulette)throw new ArgumentException("일반 룰렛은 결과 공개 화면을 사용해야 합니다");
         if (rule.Candidates.Select(c => c.Id).Distinct().Count() != rule.Candidates.Length) throw new ArgumentException("중복 후보 ID");
         var design=rule.Design ?? new();
         bool Color(string? value)=>value!=null&&System.Text.RegularExpressions.Regex.IsMatch(value,@"\A(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]{1,20})\z");
@@ -46,7 +47,7 @@ public static class Rules
         if(design.ResultSize<8||design.ResultSize>200)throw new ArgumentException("결과 글자 크기 오류");
         if(design.SpinSeconds<.5||design.SpinSeconds>120||design.ResultSeconds<0||design.ResultSeconds>120||!double.IsFinite(design.SpinSeconds)||!double.IsFinite(design.ResultSeconds)||design.NicknameLimit<1||design.NicknameLimit>100||design.FontSize<8||design.FontSize>200)throw new ArgumentException("룰렛 디자인 시간·크기 오류");
         foreach (var c in rule.Candidates)
-            if (string.IsNullOrWhiteSpace(c.Id)||string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Reference) || c.Weight < 0 || !double.IsFinite(c.Start)||!double.IsFinite(c.FadeIn)||!double.IsFinite(c.FadeOut)||!double.IsFinite(c.Volume)||(c.End.HasValue&&!double.IsFinite(c.End.Value))||c.Start < 0 || c.End <= c.Start || c.FadeIn < 0 || c.FadeOut < 0 || c.Volume < 0 || c.Volume > 1 || (c.End.HasValue && c.FadeIn + c.FadeOut > c.End - c.Start))
+            if (string.IsNullOrWhiteSpace(c.Id)||string.IsNullOrWhiteSpace(c.Name) || (rule.Kind!="roulette"&&string.IsNullOrWhiteSpace(c.Reference)) || c.Weight < 0 || !double.IsFinite(c.Start)||!double.IsFinite(c.FadeIn)||!double.IsFinite(c.FadeOut)||!double.IsFinite(c.Volume)||(c.End.HasValue&&!double.IsFinite(c.End.Value))||c.Start < 0 || c.End <= c.Start || c.FadeIn < 0 || c.FadeOut < 0 || c.Volume < 0 || c.Volume > 1 || (c.End.HasValue && c.FadeIn + c.FadeOut > c.End - c.Start))
                 throw new ArgumentException("후보·재생 구간 설정 오류");
         try{_=rule.Candidates.Sum(c=>c.Weight);}catch(OverflowException e){throw new ArgumentException("가중치 합계가 너무 큽니다",e);}
     }

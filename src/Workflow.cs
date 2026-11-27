@@ -136,7 +136,8 @@ public sealed class Workflow : IDisposable
         var job=FindJob(id); if(job.State!="displaying" || job.Attempt!=attempt)return;
         if(Query("SELECT 1 FROM display_attempts WHERE attempt=$a AND state='started'",r=>r.GetInt32(0),("$a",attempt)).Count==0)return;
         Execute("UPDATE display_attempts SET state='revealed',revealed_at=$t WHERE attempt=$a",("$a",attempt),("$t",DateTimeOffset.UtcNow.ToString("O")));
-        EnsureRunning(); Execute("UPDATE jobs SET state='ready' WHERE id=$j",("$j",id));Audit(id,"revealed",attempt);
+        EnsureRunning(); Execute("UPDATE jobs SET state=$s WHERE id=$j",("$s",job.Rule.Kind=="roulette"?"completed":"ready"),("$j",id));Audit(id,"revealed",attempt);
+        if(job.Rule.Kind=="roulette")Audit(id,"completed","일반 룰렛 결과 공개 완료");
     });
     public void HoldDisplays(string reason="화면 보류: 같은 결과 수동 재개 필요") => Change(()=> { Execute("UPDATE display_attempts SET state='held' WHERE attempt IN (SELECT attempt FROM jobs WHERE state='displaying')");Execute("UPDATE jobs SET state='display-held',error=$e WHERE state='displaying'",("$e",reason));Execute("INSERT OR REPLACE INTO flags VALUES('display','true')");Audit("","display-held",reason); });
     public void SetFlag(string name,bool enabled) => Change(()=> {Execute("INSERT OR REPLACE INTO flags VALUES($n,$v)",("$n",name),("$v",enabled?"true":"false"));Audit("","flag",name+":"+enabled);});

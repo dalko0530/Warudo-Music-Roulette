@@ -53,7 +53,8 @@ public static class Editors
   var condition=dialog.Choice("후원 조건",["정확히 일치","범위 일치 (양 끝 포함)"],old==null||old.Minimum==old.Maximum?0:1);
   dialog.Text("min","수량 또는 금액 / 범위 최솟값",old?.Minimum??100);dialog.Text("max","범위 최댓값",old?.Maximum??100);
   dialog.Text("priority","우선순위 (큰 수부터 적용)",old?.Priority??(profile.Rules.Select(r=>r.Priority).DefaultIfEmpty(0).Max()+1));
-  var kind=dialog.Choice("동작 종류",["음악","의상"],old?.Kind=="outfit"?1:0);
+  var kind=dialog.Choice("동작 종류",["음악","의상","일반 룰렛 (결과만 표시)"],old?.Kind=="roulette"?2:old?.Kind=="outfit"?1:0);
+  string Kind()=>kind.SelectedIndex switch{0=>"music",1=>"outfit",_=>"roulette"};
   var selection=dialog.Choice("선택 방식",["지정","랜덤"],old?.Random==true?1:0);var roulette=dialog.Check("결과 공개 화면 사용 (지정곡 후원은 항상 슬롯 연출)",old?.Roulette??true);
   var group=dialog.Text("group","후보 그룹 / 이력 구분 이름",old?.Group??"기본 그룹");
   var previous=dialog.Check("해당 그룹 직전 랜덤 결과 제외",old?.ExcludePrevious??false);dialog.Text("recent","실제 시작된 최근 음악 N곡 제외",old?.RecentMusic??0);
@@ -61,8 +62,19 @@ public static class Editors
   var grid=new DataGrid{ItemsSource=rows,AutoGenerateColumns=false,CanUserAddRows=false,Height=200,Margin=new Thickness(0,10,0,0),SelectionMode=DataGridSelectionMode.Single};
   grid.Columns.Add(new DataGridTextColumn{Header="후보",Binding=new Binding("Name"),IsReadOnly=true});grid.Columns.Add(new DataGridTextColumn{Header="파일 / 명령",Binding=new Binding("Reference"),IsReadOnly=true});grid.Columns.Add(new DataGridTextColumn{Header="상대 가중치",Binding=new Binding("Weight")});dialog.Fields.Children.Add(grid);
   var library=new ComboBox{DisplayMemberPath="Target.Name",Margin=new Thickness(0,8,0,0)};dialog.Fields.Children.Add(library);
-  void Library(){var items=(kind.SelectedIndex==0?profile.Music:profile.Outfits)??[];if(items.Length==0)items=profile.Rules.Where(r=>r.Kind==(kind.SelectedIndex==0?"music":"outfit")).SelectMany(r=>r.Candidates.Select(c=>new LibraryItem(c,r.Group))).DistinctBy(i=>i.Target.Id).ToArray();library.ItemsSource=items;library.SelectedIndex=items.Length>0?0:-1;}
-  Library();kind.SelectionChanged+=(_,_)=>{rows.Clear();Library();};
+  void Library(){var items=(Kind()=="music"?profile.Music:Kind()=="outfit"?profile.Outfits:[])??[];if(items.Length==0)items=profile.Rules.Where(r=>r.Kind==Kind()).SelectMany(r=>r.Candidates.Select(c=>new LibraryItem(c,r.Group))).DistinctBy(i=>i.Target.Id).ToArray();library.ItemsSource=items;library.SelectedIndex=items.Length>0?0:-1;}
+  Library();kind.SelectionChanged+=(_,_)=>{rows.Clear();Library();if(Kind()=="roulette"){selection.SelectedIndex=1;roulette.IsChecked=true;}};
+  var itemName=dialog.Text("rouletteItem","일반 룰렛 항목 이름","");
+  dialog.Action("일반 룰렛 항목 추가",()=>{
+   if(Kind()!="roulette")throw new InvalidOperationException("동작 종류에서 일반 룰렛을 선택하세요");
+   var name=itemName.Text.Trim();if(name.Length==0)throw new ArgumentException("항목 이름을 입력하세요");
+   rows.Add(new(){Target=new(Guid.NewGuid().ToString(),name,1,""),Weight=1});itemName.Clear();
+  });
+  dialog.Action("선택 항목 이름 변경",()=>{
+   if(Kind()!="roulette"||grid.SelectedItem is not WeightedRow row)throw new InvalidOperationException("일반 룰렛 항목을 선택하세요");
+   var name=itemName.Text.Trim();if(name.Length==0)throw new ArgumentException("새 항목 이름을 입력하세요");
+   row.Target=row.Target with{Name=name};grid.Items.Refresh();
+  });
   dialog.Action("선택 라이브러리 항목 추가",()=>{if(library.SelectedItem is LibraryItem item&&!rows.Any(r=>r.Target.Id==item.Target.Id))rows.Add(new(){Target=item.Target,Weight=1});});
   dialog.Action("선택 그룹 전체 추가",()=>{if(library.SelectedItem is LibraryItem selected){group.Text=selected.Group;foreach(var item in library.Items.Cast<LibraryItem>().Where(i=>i.Group==selected.Group))if(!rows.Any(r=>r.Target.Id==item.Target.Id))rows.Add(new(){Target=item.Target,Weight=1});}});
   dialog.Action("선택 후보 제거",()=>{if(grid.SelectedItem is WeightedRow row)rows.Remove(row);});
@@ -76,7 +88,7 @@ public static class Editors
   dialog.Action("검증 후 저장",()=>{
    if(!grid.CommitEdit(DataGridEditingUnit.Cell,true)||!grid.CommitEdit(DataGridEditingUnit.Row,true))throw new ArgumentException("가중치 입력 오류");
    var (p,u)=platform.SelectedIndex switch{0=>("chzzk","원"),1=>("soop","별풍선"),_=>("mock","test")};
-   var candidate= new Rule(old?.Id??Guid.NewGuid().ToString(),old?.Version??1,dialog.Value("name"),enabled.IsChecked==true,p,u,dialog.Integer("min"),condition.SelectedIndex==0?dialog.Integer("min"):dialog.Integer("max"),checked((int)dialog.Integer("priority")),kind.SelectedIndex==0?"music":"outfit",selection.SelectedIndex==1,dialog.Value("group"),rows.Select(r=>r.Target with{Weight=r.Weight}).ToArray(),roulette.IsChecked==true,previous.IsChecked==true,checked((int)dialog.Integer("recent")),new(SpinSeconds:dialog.Number("spin"),ResultSeconds:dialog.Number("result"),Sound:string.IsNullOrWhiteSpace(sound.Text)?null:sound.Text.Trim(),NicknameLimit:checked((int)dialog.Integer("nickname"))));
+   var candidate= new Rule(old?.Id??Guid.NewGuid().ToString(),old?.Version??1,dialog.Value("name"),enabled.IsChecked==true,p,u,dialog.Integer("min"),condition.SelectedIndex==0?dialog.Integer("min"):dialog.Integer("max"),checked((int)dialog.Integer("priority")),Kind(),selection.SelectedIndex==1,dialog.Value("group"),rows.Select(r=>r.Target with{Weight=r.Weight}).ToArray(),Kind()=="roulette"||roulette.IsChecked==true,previous.IsChecked==true,checked((int)dialog.Integer("recent")),new(SpinSeconds:dialog.Number("spin"),ResultSeconds:dialog.Number("result"),Sound:string.IsNullOrWhiteSpace(sound.Text)?null:sound.Text.Trim(),NicknameLimit:checked((int)dialog.Integer("nickname"))));
    Rules.Validate(candidate);result=candidate;dialog.DialogResult=true;
   });dialog.ShowDialog();return result;
  }

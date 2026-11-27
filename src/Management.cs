@@ -29,6 +29,7 @@ public sealed partial class OperatorWindow
   var rulePanel=new DockPanel();var controls=new WrapPanel();DockPanel.SetDock(controls,Dock.Top);rulePanel.Children.Add(controls);rulePanel.Children.Add(ruleList);tabs.Items.Insert(1,new TabItem{Header="후원 규칙 · 룰렛",Content=rulePanel});
   Button(controls,"규칙 추가",()=>{var r=Editors.Rule(this,Current);if(r!=null)ApplyProfile(ProfileOperations.SaveRule(Current,r));});
   Button(controls,"선택 규칙 편집",()=>{var r=Editors.Rule(this,Current,PickRule());if(r!=null)ApplyProfile(ProfileOperations.SaveRule(Current,r));});
+  Button(controls,"일반 룰렛 돌리기",()=>runtime.RunRoulette(PickRule()));
   Button(controls,"음원 폴더로 후보 교체",()=>{
    var rule=PickRule();if(rule.Kind!="music")throw new InvalidOperationException("음악 규칙을 선택하세요");
    var picker=new OpenFolderDialog();if(picker.ShowDialog()!=true)return;

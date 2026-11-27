@@ -1,4 +1,4 @@
-﻿namespace DonationRoulette;
+namespace DonationRoulette;
 
 public static class RoulettePage
 {
@@ -16,7 +16,7 @@ const token=location.hash.slice(1),headers={'X-Screen-Key':token};
 const owner=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),text=(id,value)=>document.getElementById(id).textContent=value;
 let active=null,generation=0,animation=null,activeMode='idle';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function donationCaption(job){const d=job.Rule.Design||{},name=Array.from(job.Donation.Nickname||'익명'),limit=d.NicknameLimit||24;return name.slice(0,limit).join('')+(name.length>limit?'…':'')+'님이 '+Number(job.Donation.Amount).toLocaleString('ko-KR')+(job.Donation.Platform==='soop'?'개':'원')+' 후원 완료!';}
+function donationCaption(job){if(job.Donation.Platform==="manual")return job.Rule.Name;const d=job.Rule.Design||{},name=Array.from(job.Donation.Nickname||'익명'),limit=d.NicknameLimit||24;return name.slice(0,limit).join('')+(name.length>limit?'…':'')+'님이 '+Number(job.Donation.Amount).toLocaleString('ko-KR')+(job.Donation.Platform==='soop'?'개':'원')+' 후원 완료!';}
 function cancelVisual(){generation++;if(animation){animation.cancel();animation=null;}}
 function cell(name){const row=document.createElement('div'),label=document.createElement('span');row.className='cell';label.textContent=name;row.appendChild(label);return row;}
 async function run(job){

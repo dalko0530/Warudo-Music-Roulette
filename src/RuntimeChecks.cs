@@ -53,6 +53,30 @@ public static class RuntimeChecks
  {
   var checks=0;void Check(bool condition,string name){if(!condition)throw new Exception(name);checks++;}
   var soop=TestDonations.Create("soop",33);var chzzk=TestDonations.Create("chzzk",1000);
+  var plain=Rule("roulette") with{Candidates=[new("yes","성공",1,""),new("no","실패",1,"")]};
+  using(var f=new Fixture(plain))
+  {
+   var parsed=ConfigurationFile.Parse(System.Text.Json.JsonSerializer.Serialize(f.Runtime.Config));
+   Check(parsed.Profiles[0].Rules[0].Kind=="roulette","plain roulette survives settings export/import without audio reference");
+   f.Runtime.Resume();f.Runtime.Heartbeat("screen");
+   var first=f.Runtime.Receive(Donation())!;var second=f.Runtime.RunRoulette(plain);
+   foreach(var id in new[]{first,second}){
+    await f.Runtime.Step();var job=f.Store.FindJob(id);
+    Check(job.State=="displaying","plain paid/manual roulette starts display");
+    f.Runtime.Reveal("screen",id,job.Attempt!);Check(f.Store.FindJob(id).State=="displaying","plain roulette cannot complete before animation start");
+    f.Runtime.DisplayStarted("screen",id,job.Attempt!);f.Runtime.Reveal("screen",id,job.Attempt!);f.Runtime.Reveal("screen",id,job.Attempt!);
+    Check(f.Store.FindJob(id).State=="completed","plain roulette completes exactly on reveal");
+   }
+   Check(f.Music.Calls==0&&f.Effects.Calls==0&&f.Commands.Sent.Count==0&&f.Store.OutstandingCount==0,"plain roulette queue drains without music or outfit side effects");
+  }
+  using(var f=new Fixture(plain))
+  {
+   f.Runtime.Resume();f.Runtime.Heartbeat("screen");var id=f.Runtime.RunRoulette(plain);await f.Runtime.Step();var winner=f.Store.FindJob(id).Winner;
+   f.Runtime.Emergency();f.Runtime.ResumeAll();var job=f.Store.FindJob(id);
+   Check(job.State=="displaying"&&job.Winner==winner,"plain roulette recovery preserves winner");
+   f.Runtime.DisplayStarted("screen",id,job.Attempt!);f.Runtime.Reveal("screen",id,job.Attempt!);
+   Check(f.Store.FindJob(id).State=="completed","recovered plain roulette completes");
+  }
   var portableRoot=Path.Combine(Path.GetTempPath(),"roulette-path-check-"+Guid.NewGuid());
   Directory.CreateDirectory(Path.Combine(portableRoot,"Music"));
   try{

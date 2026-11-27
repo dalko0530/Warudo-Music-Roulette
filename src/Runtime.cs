@@ -77,6 +77,14 @@ public sealed class Runtime(Workflow workflow, Configuration configuration, IAud
     {
         lock(this){var snapshot=config;return workflow.Receive(snapshot.ActiveProfile,donation,snapshot.Profiles.Single(p=>p.Id==snapshot.ActiveProfile).Rules);}
     }
+    public string RunRoulette(Rule rule)
+    {
+        lock(this){if(workflow.Stopped)throw new InvalidOperationException("먼저 재개하세요");
+            if(rule.Kind!="roulette")throw new InvalidOperationException("일반 룰렛 규칙을 선택하세요");
+            var manual=rule with{Enabled=true,Platform="manual",Unit="manual",Minimum=0,Maximum=0};
+            return workflow.Receive(Config.ActiveProfile,new("manual",Guid.NewGuid().ToString(),"운영자 수동 룰렛",0,"manual",true,EventIdSource:"manual-generated"),[manual])!;
+        }
+    }
     public bool Heartbeat(string owner)
     {
         lock(this)
