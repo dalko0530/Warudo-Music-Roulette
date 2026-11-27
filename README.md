@@ -4,6 +4,8 @@ Warudo용 Windows 음악 후원 룰렛입니다. **룰렛 → 당첨곡 전체 �
 
 ## 다운로드
 
+처음 사용하는 경우 [설치부터 Warudo 연결까지 단계별 안내](docs/INSTALL.md)를 먼저 확인하세요. ZIP 안의 `설치 및 연결 안내.txt`에도 같은 내용이 들어 있습니다. 수동 일반 룰렛은 방송 Screen 하나만 연결하면 사용할 수 있습니다.
+
 [최신 릴리즈](https://github.com/dalko0530/Warudo-Music-Roulette/releases/latest)에서 Windows x64 ZIP을 다운로드하세요. ZIP 전체를 로컬 폴더에 풀고 `Start.cmd`를 실행합니다. .NET SDK와 Python은 필요하지 않습니다. Windows 10/11 x64 및 Warudo의 Screen 브라우저 기능이 필요합니다.
 
 음원·아바타·Warudo·후원 플랫폼 플러그인은 포함하지 않습니다. 사용할 음원은 직접 준비하세요. 프로그램은 한국어 UI입니다.
